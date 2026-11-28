@@ -6,7 +6,7 @@
 11-27 까지는 06:10 에 후보 회사 전부를 깊게 조사했는데, 판정에서 3분의 2가 떨어져 토큰이 그만큼 버려졌다.
 
 회사마다 헤드리스 claude -p 하나를 띄워 웹 검색 · 웹 읽기 · DART(dart.py)로 조사하게 하고,
-그 마지막 응답(보고서 마크다운)을 옵시디언 취업최전선/기업/<회사>.md 에 쓴다.
+그 마지막 응답(보고서 마크다운)을 옵시디언 1. 취업최전선/2. 기업/<회사>.md 에 쓴다.
 같은 회사는 마지막 조사 뒤 RECHECK 가 지났을 때만 다시 조사한다(공고가 새로 떠야 kept 에 오른다).
 
     python3 research.py [날짜] [--from candidates|kept] [--stop-new-at HH:MM] [--wait 분] [--only 회사,회사] [--limit N] [--force]
@@ -31,9 +31,9 @@ HERE = Path(__file__).resolve().parent
 STORE = Path("/opt/jobfeed/store")
 DATA = STORE / "data"
 CACHE = DATA / "companies.json"
-REPORTS = Path("/opt/jobfeed/notes/기업")
-NOTE = Path("/opt/jobfeed/notes/오늘의 공고.md")
-EXPERIENCE = Path("/opt/jobfeed/notes/무기고/경험 은행/목록.md")
+REPORTS = Path("/opt/jobfeed/notes/2. 기업")
+NOTE = Path("/opt/jobfeed/notes/5. 오늘의 공고.md")
+EXPERIENCE = Path("/opt/jobfeed/notes/3. 무기고/1. 경험 은행/목록.md")
 CLAUDE = "claude"
 MODEL = "sonnet"  # 11-26 지원자: 토큰이 모자라 소넷으로(11-24 엔 「소넷은 별로」로 오푸스였다)
 WORKERS = 16  # 지원자: 16개까지 너끈하다(11-24). claude 하나가 수백 MB 라 메모리는 지켜본다
@@ -278,7 +278,7 @@ def fill_note(today):
             continue
         changed = False
         if cells[research_col] == "조사 중":
-            cells[research_col] = f"[[취업최전선/기업/{name}\\|보고서]]"
+            cells[research_col] = f"[[1. 취업최전선/2. 기업/{name}\\|보고서]]"
             changed = True
         if eval_col is not None and eval_col < len(cells) and cells[eval_col] == "조사 중":
             cells[eval_col] = summary

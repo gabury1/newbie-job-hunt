@@ -29,9 +29,9 @@ STORE = Path("/opt/jobfeed/store")
 DATA = STORE / "data"
 SRC = DATA / "posting-src"
 INDEX = DATA / "postings.json"  # 공고 url → 노트 파일 · 만든 시각 · 비용
-NOTES = Path("/opt/jobfeed/notes/공고")
-TODAY_NOTE = Path("/opt/jobfeed/notes/오늘의 공고.md")
-EXPERIENCE = Path("/opt/jobfeed/notes/무기고/경험 은행/목록.md")
+NOTES = Path("/opt/jobfeed/notes/1. 공고")
+TODAY_NOTE = Path("/opt/jobfeed/notes/5. 오늘의 공고.md")
+EXPERIENCE = Path("/opt/jobfeed/notes/3. 무기고/1. 경험 은행/목록.md")
 CLAUDE = "claude"
 MODEL = "sonnet"  # 11-26 지원자: 토큰이 모자라 소넷으로(전에는 오푸스)
 WORKERS = 16
@@ -163,7 +163,7 @@ def link_today_note(index):
         m = re.search(r"\]\((\S+?)\)", cells[-1])
         done = index.get(m.group(1)) if m else None
         if done and (NOTES / f"{done['file']}.md").exists():
-            cells[col] = f"[[취업최전선/공고/{done['file']}\\|공고 보고서]]"
+            cells[col] = f"[[1. 취업최전선/1. 공고/{done['file']}\\|공고 보고서]]"
             linked += 1
         elif m and (((posts.get(m.group(1)) or {}).get("career") or [0])[0] or 0) > MAX_CAREER_MIN:
             cells[col] = "안 만듦 (2년 이상)"

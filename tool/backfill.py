@@ -15,8 +15,8 @@ DATA = Path("/opt/jobfeed/store/data")
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
 import origins  # noqa: E402
 STAGE = DATA / "backfill"
-REPORTS = Path("/opt/jobfeed/notes/기업")
-GUIDE = Path("/opt/jobfeed/notes/취업 준비 지도.md")
+REPORTS = Path("/opt/jobfeed/notes/2. 기업")
+GUIDE = Path("/opt/jobfeed/notes/8. 취업 준비 지도.md")
 
 RULES = """판정 기준의 정본은 {guide} 다. 이 파일을 먼저 읽고 「전략」 문단, 「지원 대상」 표, 「지원 직무」 표와 그 아래 설명대로 가른다. 아래는 그 표를 읽는 순서일 뿐이고, 표와 어긋나면 표를 따른다.
 

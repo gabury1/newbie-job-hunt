@@ -21,10 +21,10 @@ import yaml
 DATA = Path("/opt/jobfeed/store/data")
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
 import origins  # noqa: E402
-NOTE = Path("/opt/jobfeed/notes/공고 현황.md")
-REPORTS = Path("/opt/jobfeed/notes/기업")
+NOTE = Path("/opt/jobfeed/notes/6. 공고 현황.md")
+REPORTS = Path("/opt/jobfeed/notes/2. 기업")
 POSTINGS = DATA / "postings.json"  # posting.py 가 남기는 공고 url → 공고 보고서 파일
-POSTING_NOTES = Path("/opt/jobfeed/notes/공고")
+POSTING_NOTES = Path("/opt/jobfeed/notes/1. 공고")
 CHECKS = DATA / "status-checks.json"  # 상시 채용 공고가 열려 있는지 마지막으로 본 날과 결과
 MAX_CAREER_MIN = 1  # collect.py 와 같은 기준. 기준이 바뀌기 전에 판정된 공고(「2년 이상」 · 「3년 이상」)가 섞여 있어 여기서도 뺀다
 RED_DAYS = 7
@@ -124,7 +124,7 @@ def research_cells(row):
     summary = summary_of(row["company_key"])
     if not summary:
         return "조사 중", "조사 중"
-    return cell(summary), f"[[취업최전선/기업/{row['company_key']}\\|보고서]]"
+    return cell(summary), f"[[1. 취업최전선/2. 기업/{row['company_key']}\\|보고서]]"
 
 
 def table(head, rows):
@@ -197,7 +197,7 @@ def main():
     def posting_link(r):
         done = reports.get(r["url"])
         if done and (POSTING_NOTES / f"{done['file']}.md").exists():
-            return f"[[취업최전선/공고/{done['file']}\\|공고 보고서]]"
+            return f"[[1. 취업최전선/1. 공고/{done['file']}\\|공고 보고서]]"
         return "만드는 중"
 
     special_rows = []
@@ -225,7 +225,7 @@ def main():
              f"- 갱신: {now:%Y-%m-%d %H:%M}",
              f"- 접수 중: {len(rows)}건 (특기 {len(special)} · 나머지 {len(rest)} · 상시 채용 {len(always)})",
              f"- 이번에 뺀 공고: 마감 지남 {expired} · 상시 채용 종료 {closed} · 요구 경력 2년 이상 {too_senior} · 다른 사이트에 같은 공고 {dups}",
-             "- 오늘 새로 뜬 공고만 보려면 [[취업최전선/오늘의 공고|오늘의 공고]]", ""]
+             "- 오늘 새로 뜬 공고만 보려면 [[1. 취업최전선/5. 오늘의 공고|오늘의 공고]]", ""]
     lines += ["## 특기", ""]
     lines += table(["회사", "제목", "요구 경력", "마감", "올라온 날", "특기 이유", "회사 평가", "회사 조사", "공고 보고서", "링크"], special_rows) if special_rows else ["없음"]
     lines += ["", "## 나머지 공고", ""]

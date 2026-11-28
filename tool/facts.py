@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 DATA = Path("/opt/jobfeed/store/data")
-REPORTS = Path("/opt/jobfeed/notes/기업")
+REPORTS = Path("/opt/jobfeed/notes/2. 기업")
 FIELDS = ("business", "employees", "founded", "stage", "profit", "summary")
 
 

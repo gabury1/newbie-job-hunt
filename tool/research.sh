@@ -39,7 +39,7 @@ if (( kept )); then
   else
     echo "$(date '+%F %T') 실패 (공개판 판정, exit $?) · $out"
   fi
-  # 판정에 남은 공고마다 공고 보고서(취업최전선/공고/)를 만든다. 날짜 인자가 있으면 그날 것을 만든다
+  # 판정에 남은 공고마다 공고 보고서(1. 취업최전선/1. 공고/)를 만든다. 날짜 인자가 있으면 그날 것을 만든다
   day=$(printf '%s\n' "$@" | grep -m1 -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || date +%F)
   if /usr/bin/python3 -I "$DIR/posting.py" "$day"; then
     echo "$(date '+%F %T') 성공 (공고 보고서 $day)"
