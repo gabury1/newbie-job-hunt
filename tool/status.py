@@ -135,7 +135,7 @@ def table(head, rows):
 
 
 def open_rows(check, public=False):
-    """지금 접수 중인 공고 줄과 뺀 건수(마감 지남 · 상시 종료 · 2년 이상 · 다른 사이트 중복). share.py 도 이걸 쓴다(public=True: 공개판 판정까지)."""
+    """지금 접수 중인 공고 줄과 뺀 건수(마감 지남 · 사이트에서 닫힘 · 2년 이상 · 다른 사이트 중복). share.py 도 이걸 쓴다(public=True: 공개판 판정까지)."""
     posts, kept = postings(), judged(("kept", "kept-public") if public else ("kept",))
     checks = load(CHECKS, {})
     rows, expired, closed, too_senior = [], 0, 0, 0
@@ -235,7 +235,7 @@ def main():
     lines += table(["회사", "특기", "카테고리", "직무", "제목", "요구 경력", "올라온 날", "회사 평가", "회사 조사", "공고 보고서", "링크"], always_rows) if always_rows else ["없음"]
     NOTE.write_text("\n".join(lines) + "\n")
     print(f"공고 현황: 접수 중 {len(rows)}(특기 {len(special)} · 나머지 {len(rest)} · 상시 {len(always)}) · "
-          f"뺌: 마감 {expired} · 상시 종료 {closed} · 2년 이상 {too_senior} · 중복 {dups} → {NOTE}")
+          f"뺌: 마감 {expired} · 닫힘 {closed} · 2년 이상 {too_senior} · 중복 {dups} → {NOTE}")
     return 0
 
 
