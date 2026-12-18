@@ -46,6 +46,7 @@ def progress(site, done, total):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
 import origins  # noqa: E402
+import zighang as zighang_page  # noqa: E402
 
 # 요청 사이 쉬는 시간은 고정값 대신 무작위(지터)로 준다. 사이트가 기계 요청으로 보고 막지 않게
 def get(url, data=None, headers=None):
@@ -102,7 +103,9 @@ def zighang(since, seen):
     for done, item in enumerate(found.values(), 1):
         progress("직행", done, len(found))
         try:
-            detail = get(f"https://api.zighang.com/api/recruitments/{item['id']}")["data"]
+            detail = zighang_page.detail(item["id"])
+            if not detail:
+                raise ValueError("공고 페이지에 공고 데이터가 없다")
             item["origin"] = origins.normalize(detail.get("redirectUrl"))
             item["body"] = doc_text(detail.get("summary"))[:3000]
         except Exception as error:

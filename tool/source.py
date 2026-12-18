@@ -3,7 +3,7 @@
     python3 -I source.py <공고 url> <폴더>
 
 폴더에 남는 것: 원문.md(사이트 API · 페이지에서 받은 글과 공고 정보), img-NN.jpg(공고 이미지를 읽을 수 있는 높이로 자른 것).
-- 직행: 상세 API. 본문은 대개 원래 채용 사이트의 공고를 통째로 찍은 이미지 한 장이고, 원래 공고 주소(redirectUrl)가 따로 있다.
+- 직행: 공고 페이지 HTML 에 실린 공고 데이터(zighang.py, 12-17 상세 API 가 닫힘). 본문은 대개 원래 채용 사이트의 공고를 통째로 찍은 이미지 한 장이고, 원래 공고 주소(redirectUrl)가 따로 있다.
 - 점핏: 상세 API 의 글 칸(주요 업무 · 자격 · 우대 · 복지 · 채용 절차 등).
 - 자소설닷컴: 공고 페이지에 적힌 회사 채용 페이지(employment_page_url)를 헤드리스 크롬으로 그려 글과 큰 이미지를 받는다.
 """
@@ -19,6 +19,9 @@ import urllib.request
 from pathlib import Path
 
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
+import zighang as zighang_page  # noqa: E402
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 CHROMIUM = "/usr/bin/chromium"
@@ -102,7 +105,9 @@ def render(url):
 
 
 def zighang(pid, out):
-    d = json.loads(get(f"https://api.zighang.com/api/recruitments/{pid}"))["data"]
+    d = zighang_page.detail(pid)
+    if not d:
+        raise ValueError("직행 공고 페이지에 공고 데이터가 없다")
     lines = [f"- 제목: {d['title']}", f"- 회사: {d['company']['name']}",
              f"- 마감: {d.get('endDate') or d.get('deadlineType') or '-'}",
              f"- 요구 경력: {d.get('careerMin')} ~ {d.get('careerMax')}년(100 은 상한 없음)",

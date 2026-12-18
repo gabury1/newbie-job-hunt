@@ -1,10 +1,10 @@
 """공고 현황 — 지금 접수 중인 공고를 한 노트에 모은다. 「오늘의 공고」가 그날 새로 뜬 것이라면, 이 노트는 지금 낼 수 있는 곳 전부다.
 
 판정 봇 판정이 남긴 kept/*.json 전부를 모으고, new/*.json 에서 마감 · 요구 경력 · 올라온 날을 붙인다.
-마감이 지난 공고는 뺀다. 마감이 없는 상시 채용은 하루 한 번 공고가 아직 열려 있는지 사이트 API 로 보고, 닫혔으면 뺀다.
+마감이 지난 공고는 뺀다. 남은 공고는 마감일이 있든 없든 하루 한 번 아직 열려 있는지 사이트에 묻고, 닫혔으면 뺀다(마감일 공고는 12-18 부터).
 노트는 매번 통째로 갈아 쓴다. 칸은 셋: 특기 · 나머지(둘 다 마감이 가까운 순) · 상시 채용(특기 먼저).
 
-    python3 -I status.py [--no-check]   # --no-check: 상시 채용이 열려 있는지 사이트에 묻지 않는다
+    python3 -I status.py [--no-check]   # --no-check: 공고가 열려 있는지 사이트에 묻지 않는다
 """
 import json
 import random
@@ -21,11 +21,12 @@ import yaml
 DATA = Path("/opt/jobfeed/store/data")
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
 import origins  # noqa: E402
+import zighang as zighang_page  # noqa: E402
 NOTE = Path("/opt/jobfeed/notes/6. 공고 현황.md")
 REPORTS = Path("/opt/jobfeed/notes/2. 기업")
 POSTINGS = DATA / "postings.json"  # posting.py 가 남기는 공고 url → 공고 보고서 파일
 POSTING_NOTES = Path("/opt/jobfeed/notes/1. 공고")
-CHECKS = DATA / "status-checks.json"  # 상시 채용 공고가 열려 있는지 마지막으로 본 날과 결과
+CHECKS = DATA / "status-checks.json"  # 공고가 열려 있는지 마지막으로 본 날과 결과
 MAX_CAREER_MIN = 1  # collect.py 와 같은 기준. 기준이 바뀌기 전에 판정된 공고(「2년 이상」 · 「3년 이상」)가 섞여 있어 여기서도 뺀다
 RED_DAYS = 7
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
@@ -56,11 +57,11 @@ def judged(dirs=("kept",)):
 
 
 def still_open(post):
-    """상시 채용이 아직 열려 있는지 사이트에 묻는다. 모르면(오류) 열려 있다고 본다."""
+    """공고가 아직 열려 있는지 사이트에 묻는다. 모르면(오류) 열려 있다고 본다."""
     site, pid = post.get("site"), post.get("id")
     try:
         if site == "직행":
-            data = fetch(f"https://api.zighang.com/api/recruitments/{pid}").get("data")
+            data = zighang_page.detail(pid)
             return bool(data) and data.get("status") == "ACTIVE"
         if site == "원티드":
             job = fetch(f"https://www.wanted.co.kr/api/v4/jobs/{pid}").get("job")
@@ -144,21 +145,20 @@ def open_rows(check, public=False):
         if (post.get("career") or [0])[0] and post["career"][0] > MAX_CAREER_MIN:
             too_senior += 1
             continue
-        if end != "상시":
-            if date.fromisoformat(end) < TODAY:
-                expired += 1
-                continue
-        else:
-            last = checks.get(url, {})
-            if last.get("open") is False:
+        if end != "상시" and date.fromisoformat(end) < TODAY:
+            expired += 1
+            continue
+        # 마감일이 있어도 일찍 닫는 공고가 있어서(12-18 스무 곳 가운데 일곱) 상시와 똑같이 사이트에 묻는다
+        last = checks.get(url, {})
+        if last.get("open") is False:
+            closed += 1
+            continue
+        if check and last.get("checked") != TODAY.isoformat():
+            checks[url] = {"checked": TODAY.isoformat(), "open": still_open(post)}
+            time.sleep(random.uniform(1.0, 3.0))  # 사이트가 기계 요청으로 보고 막지 않게 무작위로 쉰다
+            if not checks[url]["open"]:
                 closed += 1
                 continue
-            if check and last.get("checked") != TODAY.isoformat():
-                checks[url] = {"checked": TODAY.isoformat(), "open": still_open(post)}
-                time.sleep(random.uniform(1.0, 3.0))  # 사이트가 기계 요청으로 보고 막지 않게 무작위로 쉰다
-                if not checks[url]["open"]:
-                    closed += 1
-                    continue
         rows.append({**judge, "end": end, "career_text": career(post),
                      "posted": post.get("posted") or post.get("first_seen") or "-", "first_seen": post.get("first_seen") or "-",
                      "company_key": judge.get("company_key") or post.get("company_key") or judge["company"]})
@@ -182,7 +182,7 @@ def main():
     check = "--no-check" not in sys.argv
     reports = load(POSTINGS, {})
     rows, expired, closed, too_senior, dups = open_rows(check)
-    if check:  # 공개판에만 있는 상시 공고도 열려 있는지 확인해 둔다(share.py 는 확인 기록만 읽는다)
+    if check:  # 공개판에만 있는 공고도 열려 있는지 확인해 둔다(share.py 는 확인 기록만 읽는다)
         open_rows(True, public=True)
 
     dated = sorted((r for r in rows if r["end"] != "상시"), key=lambda r: (r["end"], r["company_key"]))
