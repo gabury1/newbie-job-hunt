@@ -15,6 +15,16 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 UA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+# 직행 목록 API 는 2026-12-19 부터 Sec-Fetch-Mode 헤더가 없으면 403 이다(공고 페이지는 12-17 부터 같은 방식, zighang.py).
+# 시험해 보니 이 헤더 하나만 있으면 통과하지만, 브라우저가 보내는 짝을 같이 보낸다
+ZIGHANG_API_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Origin": "https://zighang.com",
+    "Referer": "https://zighang.com/",
+    "Sec-Fetch-Site": "same-site",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
+}
 DATA = Path("/opt/jobfeed/store/data")
 SEEN = DATA / "seen.json"
 NOW = datetime.now()
@@ -79,7 +89,7 @@ def zighang(since, seen):
     for category in ZIGHANG_CATEGORIES:
         for page in range(40):
             query = urllib.parse.urlencode({"depthTwos": category, "sortCondition": "LATEST", "page": page, "size": 50})
-            content = get(f"https://api.zighang.com/api/recruitments?{query}")["data"]["content"]
+            content = get(f"https://api.zighang.com/api/recruitments?{query}", headers=ZIGHANG_API_HEADERS)["data"]["content"]
             for item in content:
                 key = f"zighang:{item['id']}"
                 created = datetime.fromisoformat(item["createdAt"][:19])
