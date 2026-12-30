@@ -7,6 +7,7 @@
 1. `postings.jsonl`(https://raw.githubusercontent.com/gabury1/newbie-job-hunt/main/postings.jsonl): 지금 접수 중인 공고 전부. 한 줄에 공고 하나인 JSON 이다.
    - `company` 회사 · `title` 공고 제목 · `category` 회사 분류 · `role` 직무 · `career` 요구 경력 · `deadline` 마감(YYYY-MM-DD 또는 「상시」)
    - `posted` 올라온 날 · `regions` 지역 · `url` 원문 · `big_company` 대형 IT · 핀테크 · 대기업 IT 계열사 · 금융이면 true · `new_today` 오늘 아침 새로 뜬 공고면 true
+   - `overseas` 해외 근무 공고면 true. 비자 · 수속비처럼 지원자가 내는 돈이 있을 수 있으니 공고 노트의 유의사항을 꼭 함께 알린다
    - `note` 공고 노트 경로 · `company_note` 회사 요약 경로(없으면 null)
    - 회사 숫자(노트를 열기 전에 거르는 용도, 못 찾으면 null): `employees` 국민연금 가입자 수 · `employees_month` 그 기준 월 · `employees_1y` 12달 동안 늘고 준 인원 · `blind_rating` · `blind_reviews` 블라인드 평점 · 리뷰 수 · `stage` 상장 · 투자 단계
 2. 사용자의 조건(직무 · 경력 · 지역 · 회사 규모 · 마감)으로 `postings.jsonl` 에서 먼저 고른다.

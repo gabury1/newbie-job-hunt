@@ -1,4 +1,4 @@
-"""직행 · 점핏 · 자소설닷컴 · 원티드에서 새로 올라온 공고를 모아 store/jobfeed/data/new/<날짜>.json 에 쓴다.
+"""직행 · 점핏 · 자소설닷컴 · 원티드 · 링커리어에서 새로 올라온 공고를 모아 store/jobfeed/data/new/<날짜>.json 에 쓴다.
 
 판정(지원 · 특기)은 하지 않는다. 사람이 정한 범위로 거르고, 이미 본 공고는 뺀다.
 판정과 보고는 판정 봇 예약 「취업 공고 아침 보고」가 이 파일을 읽어서 한다.
@@ -55,6 +55,7 @@ def progress(site, done, total):
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
+import linkareer as linkareer_site  # noqa: E402
 import origins  # noqa: E402
 import zighang as zighang_page  # noqa: E402
 
@@ -281,7 +282,8 @@ def main():
         lookup = {k: v for k, v in seen.items() if v != "old"}  # 점핏이 「오래돼서 넘김」으로 적어 둔 공고도 다시 본다
 
     items, errors = [], []
-    for name, fetch in (("직행", zighang), ("점핏", jumpit), ("자소설", jasoseol), ("원티드", wanted)):
+    sources = (("직행", zighang), ("점핏", jumpit), ("자소설", jasoseol), ("원티드", wanted), ("링커리어", linkareer_site.linkareer))
+    for name, fetch in sources:
         try:
             items += fetch(since, lookup)
         except Exception as error:
@@ -326,7 +328,7 @@ def main():
     SEEN.write_text(json.dumps(seen, ensure_ascii=False))
     origins.save(known_origins)
     print(f"새 공고 {len(unique)}건 → {out}" + (f" · 오류 {errors}" if errors else ""))
-    return 1 if len(errors) == 4 else 0
+    return 1 if len(errors) == len(sources) else 0
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """사전 거르기 — 회사 조사 전에 공고 글만으로 확실히 빠지는 것만 뺀다. 애매하면 남긴다.
 
-new/<날짜>.json → candidates/<날짜>.json (items: 남긴 공고, dropped: 뺀 공고와 이유)
+new/<날짜>.json → candidates/<날짜>.json (items: 남긴 공고, overseas: 해외 근무 공고, dropped: 뺀 공고와 이유)
 회사 조사(research.py --from candidates)가 items 의 회사를 조사하고, 판정 봇 판정이 items 만 판정한다.
+overseas 는 공개판 판정(public_judge.py)만 읽는다. 아침 보고에는 해외 근무 공고를 넣지 않는다.
 
     python3 prefilter.py [날짜]
 """
@@ -41,20 +42,20 @@ def main():
         print(f"사전 거르기: {src} 없음")
         return 1
     data = json.loads(src.read_text())
-    items, dropped = [], []
+    items, overseas, dropped = [], [], []
     for item in data["items"]:
         why = reason(item)
         if why:
             dropped.append({"company": item["company"], "company_key": item.get("company_key"), "title": item["title"],
                             "url": item["url"], "reason": why})
         else:
-            items.append(item)
+            (overseas if item.get("overseas") else items).append(item)
     out = DATA / "candidates" / f"{today}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"date": today, "count_new": len(data["items"]), "errors": data.get("errors", []),
-                               "count": len(items), "items": items, "dropped": dropped}, ensure_ascii=False, indent=1))
+                               "count": len(items), "items": items, "overseas": overseas, "dropped": dropped}, ensure_ascii=False, indent=1))
     companies = len({i.get("company_key") for i in items})
-    print(f"사전 거르기: 새 공고 {len(data['items'])} → 남김 {len(items)}(회사 {companies}) · 뺌 {len(dropped)} → {out}")
+    print(f"사전 거르기: 새 공고 {len(data['items'])} → 남김 {len(items)}(회사 {companies}) · 해외 {len(overseas)} · 뺌 {len(dropped)} → {out}")
     return 0
 
 

@@ -20,6 +20,7 @@ import yaml
 
 DATA = Path("/opt/jobfeed/store/data")
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
+import linkareer  # noqa: E402
 import origins  # noqa: E402
 import zighang as zighang_page  # noqa: E402
 NOTE = Path("/opt/jobfeed/notes/6. 공고 현황.md")
@@ -66,6 +67,8 @@ def still_open(post):
         if site == "원티드":
             job = fetch(f"https://www.wanted.co.kr/api/v4/jobs/{pid}").get("job")
             return bool(job) and job.get("status") == "active"
+        if site == "링커리어":
+            return linkareer.is_open(pid)
         if site == "점핏":
             result = fetch(f"https://jumpit-api.saramin.co.kr/api/position/{pid}").get("result")
             if not result or result.get("invisible"):

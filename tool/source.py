@@ -6,6 +6,7 @@
 - 직행: 공고 페이지 HTML 에 실린 공고 데이터(zighang.py, 12-17 상세 API 가 닫힘). 본문은 대개 원래 채용 사이트의 공고를 통째로 찍은 이미지 한 장이고, 원래 공고 주소(redirectUrl)가 따로 있다.
 - 점핏: 상세 API 의 글 칸(주요 업무 · 자격 · 우대 · 복지 · 채용 절차 등).
 - 자소설닷컴: 공고 페이지에 적힌 회사 채용 페이지(employment_page_url)를 헤드리스 크롬으로 그려 글과 큰 이미지를 받는다.
+- 링커리어: 상세 글 · 이미지(linkareer.py)와, 지원 주소가 가리키는 회사 채용 페이지.
 """
 import html
 import io
@@ -21,6 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 로 돌면 스크립트 폴더가 경로에 없다
+import linkareer as linkareer_site  # noqa: E402
 import zighang as zighang_page  # noqa: E402
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
@@ -134,21 +136,38 @@ def jumpit(pid, out):
     return lines, []
 
 
+def company_page(url):
+    """회사 채용 페이지를 그려 글 줄과 이미지 주소를 낸다."""
+    dom, images = render(url), []
+    lines = ["", "## 회사 채용 페이지 글(헤드리스 크롬으로 그린 것)", "", page_text(dom)[:30000] or "(글 없음)"]
+    for src in re.findall(r'<img[^>]+src="([^"]+)"', dom):
+        src = html.unescape(src)
+        if src.startswith("//"):
+            src = "https:" + src
+        if src.startswith("http") and not src.lower().endswith(".svg"):
+            images.append(src)
+    return lines, images
+
+
+def linkareer(pid, out):
+    a = linkareer_site.detail(pid)
+    apply_to = a.get("applyDetail") or ""
+    lines = [f"- 제목: {a['title']}", f"- 회사: {a['organizationName']}",
+             f"- 마감: {linkareer_site.day(a.get('recruitCloseAt')) or '상시'}",
+             f"- 모집 구분: {', '.join({'NEW': '신입', 'INTERN': '인턴', 'EXPERIENCED': '경력'}.get(t, t) for t in a['jobTypes'])}",
+             f"- 지역: {', '.join(r['name'] for r in a.get('regions') or [])}", f"- 지원하는 곳: {apply_to or '-'}",
+             "", "## 링커리어 공고 글(링커리어가 원문을 줄인 것일 수 있다. 회사 채용 페이지와 다르면 그쪽을 따른다)", "", a["text"] or "(본문은 이미지뿐이다. img-*.jpg 를 읽는다)"]
+    drawn, images = company_page(apply_to) if apply_to.startswith("http") else ([], [])
+    return lines + drawn, (a["images"] + images)[:MAX_IMAGES * 3]
+
+
 def jasoseol(pid, out):
     raw = get(f"https://jasoseol.com/recruit/{pid}")
     m = re.search(r'employment_page_url":"([^"]+)"', raw)
     page = m.group(1).encode().decode("unicode_escape") if m else None
     lines = [f"- 자소설닷컴 공고: https://jasoseol.com/recruit/{pid}", f"- 회사 채용 페이지: {page or '자소설닷컴에 없음'}"]
-    images = []
-    if page:
-        dom = render(page)
-        lines += ["", "## 회사 채용 페이지 글(헤드리스 크롬으로 그린 것)", "", page_text(dom)[:30000] or "(글 없음)"]
-        for src in re.findall(r'<img[^>]+src="([^"]+)"', dom):
-            src = html.unescape(src)
-            if src.startswith("//"):
-                src = "https:" + src
-            if src.startswith("http") and not src.lower().endswith(".svg"):
-                images.append(src)
+    drawn, images = company_page(page) if page else ([], [])
+    lines += drawn
     lines += ["", "## 자소설닷컴 공고 페이지 글", "", page_text(raw)[:8000]]
     return lines, images[:MAX_IMAGES * 3]
 
@@ -181,6 +200,8 @@ def main():
         lines, images = jumpit(pid, out)
     elif "wanted.co.kr" in url:
         lines, images = wanted(pid, out)
+    elif "linkareer.com" in url:
+        lines, images = linkareer(pid, out)
     elif "jasoseol.com" in url:
         lines, images = jasoseol(pid, out)
     else:
